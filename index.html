@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Calculator Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --accent: #f0c040;
+    --accent2: #3b9eff;
+    --accent3: #5edd90;
+    --text: #f0eff4;
+    --muted: #7c7c8e;
+    --danger: #ff5f5f;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    max-width: 880px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .subtitle { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  /* ---- TABS ---- */
+  .tabs {
+    max-width: 880px;
+    margin: 0 auto 28px;
+    display: flex;
+    gap: 8px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .tab:hover { color: var(--text); background: var(--surface2); }
+  .tab.active { background: var(--accent); color: #0f0f11; }
+  .tab-icon { display: block; font-size: 18px; margin-bottom: 2px; }
+
+  /* ---- CARD ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  /* ---- GRID ---- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* ---- INPUTS ---- */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  input[type="number"], input[type="text"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+  input[readonly] { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---- RESULT BOXES ---- */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+  @media (max-width: 540px) { .result-grid { grid-template-columns: 1fr 1fr; } }
+
+  .result-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .result-box.blue::before { background: var(--accent2); }
+  .result-box.green::before { background: var(--accent3); }
+  .result-box.red::before { background: var(--danger); }
+
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .result-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .result-value.yellow { color: var(--accent); }
+  .result-value.blue { color: var(--accent2); }
+  .result-value.green { color: var(--accent3); }
+  .result-value.red { color: var(--danger); }
+
+  /* ---- DIVIDER ---- */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ---- SECTION LABEL ---- */
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ---- MATERIAL TABLE ---- */
+  .mat-table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 12px; }
+  .mat-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .mat-table td { padding: 6px 4px; vertical-align: middle; }
+  .mat-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .mat-table input[type="number"] { padding: 6px 8px; font-size: 12px; }
+  .mat-item-name { color: var(--text); padding: 6px 10px !important; font-size: 12px; }
+  .mat-cost { color: var(--muted); text-align: right; padding-right: 10px !important; }
+  .mat-ext { color: var(--accent); font-weight: 500; text-align: right; padding-right: 10px !important; }
+  .mat-cust { color: var(--accent3); font-weight: 500; text-align: right; padding-right: 10px !important; }
+  .mat-total-row td { border-top: 1px solid var(--border); padding-top: 12px; font-weight: 700; }
+
+  /* ---- BADGE ---- */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    background: rgba(240,192,64,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(240,192,64,0.3);
+  }
+
+  /* ---- PANELS ---- */
+  .panel { max-width: 880px; margin: 0 auto; display: none; }
+  .panel.active { display: block; }
+
+  /* ---- CALIBRATOR MINI ---- */
+  .calibrator {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .calibrator-title { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+  /* ---- CONVERSION CARD ---- */
+  .conv-pair {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .conv-pair .field { flex: 1; }
+  .conv-arrow { font-size: 20px; color: var(--muted); flex-shrink: 0; }
+
+  .reset-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Budget<span>Suite</span></div>
+    <div class="subtitle">3-in-1 Field Calculator</div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('calc')">
+    <span class="tab-icon">💰</span>Cost & Revenue
+  </button>
+  <button class="tab" onclick="switchTab('material')">
+    <span class="tab-icon">📦</span>Material Pricing
+  </button>
+  <button class="tab" onclick="switchTab('units')">
+    <span class="tab-icon">📐</span>Mileage & Units
+  </button>
+</div>
+
+<!-- ===== PANEL 1: CALCULATOR ===== -->
+<div id="panel-calc" class="panel active">
+
+  <div class="grid-2">
+    <!-- COST SIDE -->
+    <div class="card">
+      <div class="card-title">Cost Side</div>
+
+      <div class="section-label">Labor</div>
+      <div class="grid-3">
+        <div class="field"><label>Rate 1</label><input type="number" id="c_lr1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 1</label><input type="number" id="c_lq1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 1</label><input type="number" id="c_ls1" readonly></div>
+        <div class="field"><label>Rate 2</label><input type="number" id="c_lr2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 2</label><input type="number" id="c_lq2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 2</label><input type="number" id="c_ls2" readonly></div>
+        <div class="field"><label>Rate 3</label><input type="number" id="c_lr3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 3</label><input type="number" id="c_lq3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 3</label><input type="number" id="c_ls3" readonly></div>
+      </div>
+
+      <hr class="divider">
+      <div class="section-label">Other</div>
+      <div class="grid-3">
+        <div class="field"><label>Rate 1</label><input type="number" id="c_or1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 1</label><input type="number" id="c_oq1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 1</label><input type="number" id="c_os1" readonly></div>
+        <div class="field"><label>Rate 2</label><input type="number" id="c_or2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 2</label><input type="number" id="c_oq2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 2</label><input type="number" id="c_os2" readonly></div>
+        <div class="field"><label>Rate 3</label><input type="number" id="c_or3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 3</label><input type="number" id="c_oq3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 3</label><input type="number" id="c_os3" readonly></div>
+      </div>
+    </div>
+
+    <!-- REVENUE SIDE -->
+    <div class="card">
+      <div class="card-title">Revenue Side</div>
+
+      <div class="section-label">Labor</div>
+      <div class="grid-3">
+        <div class="field"><label>Rate 1</label><input type="number" id="r_lr1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 1</label><input type="number" id="r_lq1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 1</label><input type="number" id="r_ls1" readonly></div>
+        <div class="field"><label>Rate 2</label><input type="number" id="r_lr2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 2</label><input type="number" id="r_lq2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 2</label><input type="number" id="r_ls2" readonly></div>
+        <div class="field"><label>Rate 3</label><input type="number" id="r_lr3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 3</label><input type="number" id="r_lq3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 3</label><input type="number" id="r_ls3" readonly></div>
+      </div>
+
+      <hr class="divider">
+      <div class="section-label">Other</div>
+      <div class="grid-3">
+        <div class="field"><label>Rate 1</label><input type="number" id="r_or1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 1</label><input type="number" id="r_oq1" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 1</label><input type="number" id="r_os1" readonly></div>
+        <div class="field"><label>Rate 2</label><input type="number" id="r_or2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 2</label><input type="number" id="r_oq2" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 2</label><input type="number" id="r_os2" readonly></div>
+        <div class="field"><label>Rate 3</label><input type="number" id="r_or3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Qty 3</label><input type="number" id="r_oq3" value="0" oninput="calcMain()"></div>
+        <div class="field"><label>Sub 3</label><input type="number" id="r_os3" readonly></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS ROW -->
+  <div class="card">
+    <div class="card-title">Summary</div>
+    <div class="result-grid">
+      <div class="result-box">
+        <div class="result-label">Total Cost</div>
+        <div class="result-value yellow" id="res_cost">$0.00</div>
+      </div>
+      <div class="result-box blue">
+        <div class="result-label">Total Revenue</div>
+        <div class="result-value blue" id="res_rev">$0.00</div>
+      </div>
+      <div class="result-box green">
+        <div class="result-label">Profit</div>
+        <div class="result-value green" id="res_profit">$0.00</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">Margin %</div>
+        <div class="result-value yellow" id="res_margin">0.0%</div>
+      </div>
+      <div class="result-box blue">
+        <div class="result-label">Labor Cost Total</div>
+        <div class="result-value blue" id="res_laborc">$0.00</div>
+      </div>
+      <div class="result-box green">
+        <div class="result-label">Labor Revenue Total</div>
+        <div class="result-value green" id="res_laborr">$0.00</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- CALIBRATORS -->
+    <div class="grid-2">
+      <div class="calibrator">
+        <div class="calibrator-title">💡 Income Calibrator</div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field"><label>Target Margin %</label><input type="number" id="ic_target" value="40" step="1" oninput="calcCalibrators()"></div>
+          <div class="field"><label>Known Cost ($)</label><input type="number" id="ic_cost" value="0" oninput="calcCalibrators()"></div>
+        </div>
+        <div class="result-box" style="margin:0;">
+          <div class="result-label">Suggested Price</div>
+          <div class="result-value yellow" id="ic_price">$0.00</div>
+        </div>
+      </div>
+      <div class="calibrator">
+        <div class="calibrator-title">💡 Expense Calibrator</div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field"><label>Target Margin %</label><input type="number" id="ec_target" value="40" step="1" oninput="calcCalibrators()"></div>
+          <div class="field"><label>Known Income ($)</label><input type="number" id="ec_income" value="0" oninput="calcCalibrators()"></div>
+        </div>
+        <div class="result-box" style="margin:0;">
+          <div class="result-label">Max Allowable Cost</div>
+          <div class="result-value green" id="ec_cost">$0.00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL 2: MATERIAL PRICING ===== -->
+<div id="panel-material" class="panel">
+  <div class="card">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <div class="card-title" style="margin:0;">Material List</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge">Markup: 42.8%</span>
+        <button class="reset-btn" onclick="resetMaterials()">Reset Qty</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="mat-table" id="matTable">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th style="width:70px;">QTY / Feet</th>
+            <th style="width:80px;text-align:right;">Unit Cost</th>
+            <th style="width:90px;text-align:right;">Extended</th>
+            <th style="width:100px;text-align:right;">Customer Price</th>
+          </tr>
+        </thead>
+        <tbody id="matBody"></tbody>
+        <tfoot>
+          <tr class="mat-total-row">
+            <td colspan="3" class="mat-item-name" style="font-weight:700;color:var(--muted);">TOTAL</td>
+            <td class="mat-ext" id="mat_totalExt">$0.00</td>
+            <td class="mat-cust" id="mat_totalCust">$0.00</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Labor + extras -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Labor</div>
+      <div class="grid-2">
+        <div class="field"><label>Rate ($/hr)</label><input type="number" id="mat_rate" value="50" oninput="calcMaterial()"></div>
+        <div class="field"><label>Hours</label><input type="number" id="mat_hrs" value="0" oninput="calcMaterial()"></div>
+      </div>
+      <div class="result-box" style="margin-top:12px;">
+        <div class="result-label">Labor Total</div>
+        <div class="result-value yellow" id="mat_laborTotal">$0.00</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Extras</div>
+      <div class="grid-2">
+        <div class="field"><label>Travel ($)</label><input type="number" id="mat_travel" value="0" oninput="calcMaterial()"></div>
+        <div class="field"><label>Parking ($)</label><input type="number" id="mat_parking" value="0" oninput="calcMaterial()"></div>
+        <div class="field"><label>Shipping ($)</label><input type="number" id="mat_shipping" value="0" oninput="calcMaterial()"></div>
+        <div class="field"><label>Other ($)</label><input type="number" id="mat_other" value="0" oninput="calcMaterial()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Job Total</div>
+    <div class="result-grid">
+      <div class="result-box">
+        <div class="result-label">Materials (Cost)</div>
+        <div class="result-value yellow" id="mat_res_matCost">$0.00</div>
+      </div>
+      <div class="result-box blue">
+        <div class="result-label">Materials (Customer)</div>
+        <div class="result-value blue" id="mat_res_matCust">$0.00</div>
+      </div>
+      <div class="result-box green">
+        <div class="result-label">Labor</div>
+        <div class="result-value green" id="mat_res_labor">$0.00</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">Travel/Extras</div>
+        <div class="result-value yellow" id="mat_res_extras">$0.00</div>
+      </div>
+      <div class="result-box blue" style="grid-column: span 2;">
+        <div class="result-label">Grand Total (Customer)</div>
+        <div class="result-value blue" id="mat_res_grand">$0.00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL 3: UNITS & MILEAGE ===== -->
+<div id="panel-units" class="panel">
+
+  <div class="card">
+    <div class="card-title">Mileage Calculator</div>
+    <div class="grid-3">
+      <div class="field"><label>One-Way Miles</label><input type="number" id="mi_oneway" value="25" oninput="calcMileage()"></div>
+      <div class="field"><label>Rate ($/mile)</label><input type="number" id="mi_rate" value="0.72" step="0.01" oninput="calcMileage()"></div>
+      <div class="field">
+        <label>Trip Type</label>
+        <select id="mi_type" onchange="calcMileage()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;padding:10px 12px;width:100%;outline:none;">
+          <option value="1">One-Way</option>
+          <option value="2" selected>Round-Trip</option>
+        </select>
+      </div>
+    </div>
+    <div class="result-grid" style="margin-top:16px;">
+      <div class="result-box">
+        <div class="result-label">Total Miles</div>
+        <div class="result-value yellow" id="mi_miles">50.0</div>
+      </div>
+      <div class="result-box blue">
+        <div class="result-label">Travel Cost</div>
+        <div class="result-value blue" id="mi_cost">$36.00</div>
+      </div>
+      <div class="result-box green">
+        <div class="result-label">$/Trip</div>
+        <div class="result-value green" id="mi_pertip">$36.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Meters ↔ Feet</div>
+      <div class="conv-pair" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Meters</label>
+          <input type="number" id="cv_meters" value="1" oninput="mToF()">
+        </div>
+        <div class="conv-arrow">→</div>
+        <div class="field">
+          <label>Feet</label>
+          <input type="number" id="cv_feet" readonly>
+        </div>
+      </div>
+      <div class="conv-pair">
+        <div class="field">
+          <label>Feet</label>
+          <input type="number" id="cv_feet2" value="1" oninput="fToM()">
+        </div>
+        <div class="conv-arrow">→</div>
+        <div class="field">
+          <label>Meters</label>
+          <input type="number" id="cv_meters2" readonly>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Rack Units ↔ Inches</div>
+      <div class="conv-pair" style="margin-bottom:12px;">
+        <div class="field">
+          <label>U's (rack units)</label>
+          <input type="number" id="cv_u" value="1" oninput="uToIn()">
+        </div>
+        <div class="conv-arrow">→</div>
+        <div class="field">
+          <label>Inches</label>
+          <input type="number" id="cv_in" readonly>
+        </div>
+      </div>
+      <div class="conv-pair">
+        <div class="field">
+          <label>Inches</label>
+          <input type="number" id="cv_in2" value="1.75" oninput="inToU()">
+        </div>
+        <div class="conv-arrow">→</div>
+        <div class="field">
+          <label>U's</label>
+          <input type="number" id="cv_u2" readonly>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== TABS =====
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ===== HELPERS =====
+const $ = id => document.getElementById(id);
+const v = id => parseFloat($(id).value) || 0;
+const fmt = n => '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtN = n => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+function setVal(id, n) { $(id).value = n.toFixed(2); }
+function setTxt(id, txt) { $(id).textContent = txt; }
+
+// ===== CALCULATOR =====
+function calcMain() {
+  const pairs = [
+    ['c_lr1','c_lq1','c_ls1'], ['c_lr2','c_lq2','c_ls2'], ['c_lr3','c_lq3','c_ls3'],
+    ['c_or1','c_oq1','c_os1'], ['c_or2','c_oq2','c_os2'], ['c_or3','c_oq3','c_os3'],
+    ['r_lr1','r_lq1','r_ls1'], ['r_lr2','r_lq2','r_ls2'], ['r_lr3','r_lq3','r_ls3'],
+    ['r_or1','r_oq1','r_os1'], ['r_or2','r_oq2','r_os2'], ['r_or3','r_oq3','r_os3'],
+  ];
+  pairs.forEach(([r, q, s]) => setVal(s, v(r) * v(q)));
+
+  const laborC = v('c_ls1') + v('c_ls2') + v('c_ls3');
+  const otherC = v('c_os1') + v('c_os2') + v('c_os3');
+  const totalC = laborC + otherC;
+
+  const laborR = v('r_ls1') + v('r_ls2') + v('r_ls3');
+  const otherR = v('r_os1') + v('r_os2') + v('r_os3');
+  const totalR = laborR + otherR;
+
+  const profit = totalR - totalC;
+  const margin = totalR > 0 ? (profit / totalR) * 100 : 0;
+
+  setTxt('res_cost', fmt(totalC));
+  setTxt('res_rev', fmt(totalR));
+  setTxt('res_profit', fmt(profit));
+  setTxt('res_margin', margin.toFixed(1) + '%');
+  setTxt('res_laborc', fmt(laborC));
+  setTxt('res_laborr', fmt(laborR));
+
+  // Update calibrator cost field with current total cost
+  $('ic_cost').value = totalC.toFixed(2);
+  calcCalibrators();
+
+  const profitEl = $('res_profit');
+  profitEl.className = 'result-value ' + (profit >= 0 ? 'green' : 'red');
+  const marginEl = $('res_margin');
+  marginEl.className = 'result-value ' + (margin >= 20 ? 'yellow' : 'red');
+}
+
+function calcCalibrators() {
+  const icTarget = v('ic_target') / 100;
+  const icCost = v('ic_cost');
+  const icPrice = icTarget < 1 ? icCost / (1 - icTarget) : 0;
+  setTxt('ic_price', fmt(icPrice));
+
+  const ecTarget = v('ec_target') / 100;
+  const ecIncome = v('ec_income');
+  const ecCost = ecIncome - (ecIncome * ecTarget);
+  setTxt('ec_cost', fmt(ecCost));
+}
+
+// ===== MATERIAL DATA =====
+const MAT_ITEMS = [
+  { name: 'CAT 5e NON-Plenum', unit: 'ft', cost: 0.28 },
+  { name: 'CAT 5e PVC', unit: 'ft', cost: 0.15 },
+  { name: 'Custom Pricing Cable Length', unit: 'ft', cost: 0.30 },
+  { name: 'CAT 5 Patch Cable', unit: 'ea', cost: 0.67 },
+  { name: 'RJ45 Mod Plug', unit: 'ea', cost: 0.55 },
+  { name: 'RJ11 Mod Plug', unit: 'ea', cost: 0.55 },
+  { name: 'RJ45 Jack', unit: 'ea', cost: 5.00 },
+  { name: 'RJ48 Jack', unit: 'ea', cost: 5.00 },
+  { name: 'Biscuit Jack', unit: 'ea', cost: 3.30 },
+  { name: '2-Port Surface Mount', unit: 'ea', cost: 3.75 },
+  { name: 'Blank Slot Cover', unit: 'ea', cost: 9.25 },
+  { name: 'RJ11 Surface Mount 6 Pin', unit: 'ea', cost: 2.00 },
+  { name: 'RJ11 Surface Mount 4 Pin', unit: 'ea', cost: 1.75 },
+  { name: 'RJ11 Cord', unit: 'ea', cost: 0.83 },
+  { name: 'Toggle Bolts', unit: 'ea', cost: 0.50 },
+  { name: '2x2x3/4 Plywood', unit: 'ea', cost: 13.20 },
+  { name: 'Power Cord', unit: 'ea', cost: 0.83 },
+  { name: "25pr M/F 15' AMP Connector", unit: 'ea', cost: 2.20 },
+  { name: 'Face Plate', unit: 'ea', cost: 2.30 },
+  { name: 'Conduit Clips', unit: 'ea', cost: 4.00 },
+  { name: 'Couplers', unit: 'ea', cost: 3.00 },
+];
+
+const MARKUP = 0.428;
+
+function buildMaterialTable() {
+  const tbody = $('matBody');
+  tbody.innerHTML = '';
+  MAT_ITEMS.forEach((item, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="mat-item-name">${item.name} <span style="color:var(--muted);font-size:10px;">(${item.unit})</span></td>
+      <td><input type="number" id="mq_${i}" value="0" min="0" style="width:64px;" oninput="calcMaterial()"></td>
+      <td class="mat-cost">${fmt(item.cost)}</td>
+      <td class="mat-ext" id="me_${i}">$0.00</td>
+      <td class="mat-cust" id="mc_${i}">$0.00</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  calcMaterial();
+}
+
+function calcMaterial() {
+  let totalExt = 0, totalCust = 0;
+  MAT_ITEMS.forEach((item, i) => {
+    const qty = v('mq_' + i);
+    const ext = qty * item.cost;
+    const cust = ext * MARKUP + ext;
+    totalExt += ext;
+    totalCust += cust;
+    setTxt('me_' + i, fmt(ext));
+    setTxt('mc_' + i, fmt(cust));
+  });
+  setTxt('mat_totalExt', fmt(totalExt));
+  setTxt('mat_totalCust', fmt(totalCust));
+
+  const labor = v('mat_rate') * v('mat_hrs');
+  const extras = v('mat_travel') + v('mat_parking') + v('mat_shipping') + v('mat_other');
+  const grand = totalCust + labor + extras;
+
+  setTxt('mat_laborTotal', fmt(labor));
+  setTxt('mat_res_matCost', fmt(totalExt));
+  setTxt('mat_res_matCust', fmt(totalCust));
+  setTxt('mat_res_labor', fmt(labor));
+  setTxt('mat_res_extras', fmt(extras));
+  setTxt('mat_res_grand', fmt(grand));
+}
+
+function resetMaterials() {
+  MAT_ITEMS.forEach((_, i) => { $('mq_' + i).value = 0; });
+  calcMaterial();
+}
+
+// ===== MILEAGE =====
+function calcMileage() {
+  const oneway = v('mi_oneway');
+  const rate = v('mi_rate');
+  const type = parseInt($('mi_type').value);
+  const miles = oneway * type;
+  const cost = miles * rate;
+  setTxt('mi_miles', fmtN(miles));
+  setTxt('mi_cost', fmt(cost));
+  setTxt('mi_pertip', fmt(cost));
+}
+
+// ===== CONVERSIONS =====
+function mToF() { $('cv_feet').value = (v('cv_meters') * 3.280839917).toFixed(4); }
+function fToM() { $('cv_meters2').value = (v('cv_feet2') * 0.30479999798).toFixed(4); }
+function uToIn() { $('cv_in').value = (v('cv_u') * 1.75).toFixed(4); }
+function inToU() { $('cv_u2').value = (v('cv_in2') / 1.75).toFixed(4); }
+
+// ===== INIT =====
+buildMaterialTable();
+calcMain();
+calcMileage();
+mToF(); fToM(); uToIn(); inToU();
+</script>
+</body>
+</html>
